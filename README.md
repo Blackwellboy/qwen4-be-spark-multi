@@ -1,0 +1,56 @@
+# Qwen4-35B-A3B-BE on one DGX Spark, several users (Hibana)
+
+Serve our uncensored [Qwen4-35B-A3B-BE](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE) to **several users at
+once on one DGX Spark**, using [Hibana](https://github.com/sharar-project/hibana) with RadixArk's DFlash2 drafter.
+
+For **one user**, use the Basalt build instead: [qwen4-be-spark](https://github.com/Blackwellboy/qwen4-be-spark)
+(about 179 tok/s, versus about 130 here).
+
+## Speed, tok/s per user
+
+One DGX Spark, fresh unique prompts, greedy, thinking off, 400-token answers, 3 rounds. Median user / slowest user.
+
+| Users at once | This recipe (Hibana `fast`, batch 8) | Basalt Spark build | Total tok/s, this recipe |
+|---|---|---|---|
+| 1 | **135** | **179** | 105-139 |
+| 4 | **70** / 40 | 43 / 37 | 150-192 |
+| 6 | **68** / 33 | 32 / 30 | 192-262 |
+| 8 | **60** / 33 | 27 / 25 | 256-264 |
+
+By kind of answer at 4 users (slowest / median): code 55 / 78, structured (JSON, tables) 70 / 78, prose 40 / 50.
+Prose is always the slowest, because the drafter guesses it less well.
+
+More than 8 users: `./serve.sh throughput` (up to 128). We measured 513-539 tok/s total at 16 users and
+1,515-1,552 at 128 with our weights.
+
+## Setup
+
+Needs a DGX Spark with ~50 GB free on a **local** disk. Weights read from a network disk ran about 6x slower in our test.
+
+```sh
+git clone https://github.com/Blackwellboy/qwen4-be-spark-multi && cd qwen4-be-spark-multi
+./setup.sh             # Hibana at the tested commit + weights (~47 GB) + DFlash2; about 15 min plus download
+./serve.sh             # OpenAI API at http://127.0.0.1:30008/v1
+```
+
+Options: `./serve.sh [fast|throughput|exact] [port] [extra hibana args]`. Set `HOST=0.0.0.0` to serve the network.
+First start takes about 3 minutes (kernel compile and graph capture), later starts about 2.
+
+**Model name:** Hibana reports the model as `RadixArk/Qwen4-35B-A3B-NVFP4` (its built-in name for this checkpoint
+slot). It is serving our weights; use that name in API requests.
+
+## How it works
+
+Hibana has a built-in Qwen4 target that expects RadixArk's NVFP4 checkpoint in its Hugging Face cache. `setup.sh`
+downloads our NVFP4 weights (same format and tensor names) and links them into that cache slot, so Hibana loads ours.
+Nothing in Hibana is patched.
+
+## Tested versions
+
+Hibana `5cbdb0b` (Apache-2.0), torch 2.13.0+cu130 and FlashInfer 0.6.17 from its `uv.lock`. Weights
+`BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4`, drafter `RadixArk/Qwen4-35B-A3B-Dflash2`. Measured 7 Dec 2026.
+
+## Credits
+
+[Hibana](https://github.com/sharar-project/hibana) by the sharar-project authors · [RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
+for DFlash2 · [Qwen](https://huggingface.co/Qwen) for the model · [p-e-w](https://github.com/p-e-w/heretic) for Heretic.
