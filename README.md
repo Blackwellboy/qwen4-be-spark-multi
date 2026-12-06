@@ -1,7 +1,8 @@
 # Qwen4-35B-A3B-BE on one DGX Spark, several users (Hibana)
 
-Serve our uncensored [Qwen4-35B-A3B-BE](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE) to **several users at
-once on one DGX Spark**, using [Hibana](https://github.com/sharar-project/hibana) with RadixArk's DFlash2 drafter.
+Serve our uncensored Qwen4-35B-A3B-BE to **several users at once on one DGX Spark**, using
+[Hibana](https://github.com/sharar-project/hibana) with RadixArk's DFlash2 drafter.
+Weights: [BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4).
 
 For **one user**, use the Basalt build instead: [qwen4-be-spark](https://github.com/Blackwellboy/qwen4-be-spark)
 (about 179 tok/s, versus about 130 here).
