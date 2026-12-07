@@ -34,6 +34,23 @@ git clone https://github.com/Blackwellboy/qwen4-be-spark-multi && cd qwen4-be-sp
 ./serve.sh             # OpenAI API at http://127.0.0.1:30008/v1
 ```
 
+### Weights
+
+`setup.sh` downloads these for you. To download them yourself first, or on another machine:
+
+| What | Hugging Face | Size |
+|---|---|---|
+| Our model, NVFP4 | [BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4) | ~47 GB |
+| DFlash2 drafter | [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) | ~0.8 GB |
+
+```sh
+hf download BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4 --local-dir /data/models/Qwen4-35B-A3B-BE-NVFP4
+hf download RadixArk/Qwen4-35B-A3B-Dflash2     --local-dir /data/models/Qwen4-35B-A3B-Dflash2
+./setup.sh /data/models   # finds both folders, skips the download and links them in
+```
+
+Keep the folder names as shown. Any local folder works in place of `/data/models`.
+
 Options: `./serve.sh [fast|throughput|exact] [port] [extra hibana args]`. Set `HOST=0.0.0.0` to serve the network.
 First start takes about 3 minutes (kernel compile and graph capture), later starts about 2.
 
