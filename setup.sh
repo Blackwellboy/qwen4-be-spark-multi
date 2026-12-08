@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# One-time setup on a DGX Spark: Hibana at the tested commit + our NVFP4 weights + RadixArk's DFlash2 drafter.
+# One-time setup on a DGX Spark: Hibana at the tested commit + our NVFP4 weights + our BE-matched DFlash2 drafter.
+# DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2 ./setup.sh uses RadixArk's stock drafter instead.
 # usage: ./setup.sh [models dir, default ./models]   (needs ~50 GB free on a LOCAL disk, not NFS)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MODELS="$(mkdir -p "${1:-$HERE/models}" && cd "${1:-$HERE/models}" && pwd)"
 HIBANA_COMMIT=5cbdb0b
 WEIGHTS=BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4
-DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2
+DRAFT=${DRAFT:-BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2}
+DDIR="$MODELS/${DRAFT##*/}"
 # Hibana looks for its pinned checkpoints in its own HF cache layout; we point those paths at our files.
 PIN_W=models--RadixArk--Qwen4-35B-A3B-NVFP4/snapshots/7d83fac3c8f038eebf69d6373e332853fb5001a7
 PIN_D=models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7
@@ -36,11 +38,11 @@ sys.exit(0 if ok else 1)
 PY
 }
 have "$MODELS/Qwen4-35B-A3B-BE-NVFP4" || "$HF" download "$WEIGHTS" --local-dir "$MODELS/Qwen4-35B-A3B-BE-NVFP4"
-[ -f "$MODELS/Qwen4-35B-A3B-Dflash2/model.safetensors" ] || "$HF" download "$DRAFT" --local-dir "$MODELS/Qwen4-35B-A3B-Dflash2"
+[ -f "$DDIR/model.safetensors" ] || "$HF" download "$DRAFT" --local-dir "$DDIR"
 
 # Point Hibana's pinned checkpoint paths at our files
 C="$HERE/hfcache/hub"
 rm -rf "$C"; mkdir -p "$C/$PIN_W" "$C/$PIN_D"
 ln -s "$MODELS/Qwen4-35B-A3B-BE-NVFP4"/* "$C/$PIN_W/"
-ln -s "$MODELS/Qwen4-35B-A3B-Dflash2"/*  "$C/$PIN_D/"
-echo "ready: ./serve.sh   (OpenAI API on http://127.0.0.1:30008/v1)"
+ln -s "$DDIR"/*  "$C/$PIN_D/"
+echo "drafter: $DRAFT"; echo "ready: ./serve.sh   (OpenAI API on http://127.0.0.1:30008/v1)"

@@ -1,7 +1,8 @@
 # Qwen4-35B-A3B-BE on one DGX Spark, several users (Hibana)
 
 Serve our uncensored Qwen4-35B-A3B-BE to **several users at once on one DGX Spark**, using
-[Hibana](https://github.com/sharar-project/hibana) with RadixArk's DFlash2 drafter.
+[Hibana](https://github.com/sharar-project/hibana) with our BE-matched DFlash2 drafter
+([BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2)).
 Weights: [BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4).
 
 For **one user**, use the Basalt build instead: [qwen4-be-spark](https://github.com/Blackwellboy/qwen4-be-spark)
@@ -20,6 +21,10 @@ One DGX Spark, fresh unique prompts, greedy, thinking off, 400-token answers, 3 
 
 By kind of answer at 4 users (slowest / median): code 55 / 78, structured (JSON, tables) 70 / 78, prose 40 / 50.
 Prose is always the slowest, because the drafter guesses it less well.
+
+The table above was measured with RadixArk's stock drafter. Our matched drafter, now the default, measured faster for one
+user (Hibana `fast`, greedy, 3 rounds): code 148 vs 129 tok/s, prose 74 vs 71. With vLLM on two Sparks it gave +10% total
+at 4 users and +5% at 16. `DRAFT=RadixArk/Qwen4-35B-A3B-Dflash2 ./setup.sh` switches back to the stock drafter.
 
 More than 8 users: `./serve.sh throughput` (up to 128). We measured 513-539 tok/s total at 16 users and
 1,515-1,552 at 128 with our weights.
@@ -41,11 +46,11 @@ git clone https://github.com/Blackwellboy/qwen4-be-spark-multi && cd qwen4-be-sp
 | What | Hugging Face | Size |
 |---|---|---|
 | Our model, NVFP4 | [BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4) | ~47 GB |
-| DFlash2 drafter | [RadixArk/Qwen4-35B-A3B-Dflash2](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) | ~0.8 GB |
+| DFlash2 drafter | [BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2](https://huggingface.co/BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2) | ~0.8 GB |
 
 ```sh
 hf download BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4 --local-dir /data/models/Qwen4-35B-A3B-BE-NVFP4
-hf download RadixArk/Qwen4-35B-A3B-Dflash2     --local-dir /data/models/Qwen4-35B-A3B-Dflash2
+hf download BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2 --local-dir /data/models/Qwen4-35B-A3B-BE-DFlash2
 ./setup.sh /data/models   # finds both folders, skips the download and links them in
 ```
 
@@ -61,14 +66,18 @@ slot). It is serving our weights; use that name in API requests.
 
 Hibana has a built-in Qwen4 target that expects RadixArk's NVFP4 checkpoint in its Hugging Face cache. `setup.sh`
 downloads our NVFP4 weights (same format and tensor names) and links them into that cache slot, so Hibana loads ours.
-Nothing in Hibana is patched.
+The drafter goes into RadixArk's drafter slot the same way. Nothing in Hibana is patched.
+
+**Disk writes:** Hibana keeps conversation prefixes in GPU memory and, by default, also writes prefixes of 4,096+ tokens
+to an SSD tier (capped, never into the drive's last 10%). On a small or worn NVMe, `HIBANA_SSD=0 ./serve.sh` turns that off.
 
 ## Tested versions
 
 Hibana `5cbdb0b` (Apache-2.0), torch 2.13.0+cu130 and FlashInfer 0.6.17 from its `uv.lock`. Weights
-`BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4`, drafter `RadixArk/Qwen4-35B-A3B-Dflash2`. Measured 7 Dec 2026.
+`BlackwellBoy/Qwen4-35B-A3B-BE-NVFP4`, drafter `RadixArk/Qwen4-35B-A3B-Dflash2` (speed table) and
+`BlackwellBoy/Qwen4-35B-A3B-BE-DFlash2` (drafter comparison). Measured 7-8 Dec 2026.
 
 ## Credits
 
 [Hibana](https://github.com/sharar-project/hibana) by the sharar-project authors · [RadixArk](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
-for DFlash2 · [Qwen](https://huggingface.co/Qwen) for the model · [p-e-w](https://github.com/p-e-w/heretic) for Heretic.
+for DFlash2 (our drafter is fine-tuned from theirs) · [Blackfrost-AI](https://huggingface.co/Blackfrost-AI/Cyber-Frost-35B-DFlash2) for the matched-drafter recipe · [Qwen](https://huggingface.co/Qwen) for the model · [p-e-w](https://github.com/p-e-w/heretic) for Heretic.
